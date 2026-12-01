@@ -4,7 +4,7 @@
   "description": "Приватний живий світ наших слів, квітів і спогадів",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#0b1326",
   "theme_color": "#19284f",
   "icons": [

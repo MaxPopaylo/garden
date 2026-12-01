@@ -833,8 +833,9 @@ export class GardenRenderer {
   }
 
   resize() {
-    this.w = window.innerWidth;
-    this.h = window.innerHeight;
+    const vv = window.visualViewport;
+    this.w = Math.round(vv ? vv.width : window.innerWidth);
+    this.h = Math.round(vv ? vv.height : window.innerHeight);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.canvas.style.width = `${this.w}px`;
@@ -842,7 +843,16 @@ export class GardenRenderer {
   }
 
   _bindEvents() {
-    window.addEventListener('resize', () => this.resize());
+    const handleViewportChange = () => {
+      this.resize();
+      setTimeout(() => this.resize(), 120);
+      setTimeout(() => this.resize(), 350);
+    };
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', handleViewportChange);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => this.resize());
+    }
 
     let dragStartY = 0;
     let dragStartFocus = 0;
@@ -2003,7 +2013,8 @@ export class GardenRenderer {
         const jitter = (hashUnit(item.id, 11) - 0.5) * 0.08;
         const normX = Math.max(0.08, Math.min(0.92, (count <= 4 ? 0.16 + idx * 0.21 : slot) + jitter));
         const x = w * 0.06 + normX * (safeRightPx - w * 0.08);
-        const scale = 0.84 + depth * 0.42;
+        const compactLandscape = h < 480 && w > h ? 0.74 : 1;
+        const scale = (0.84 + depth * 0.42) * compactLandscape;
 
         return { item, x, y, depth, scale };
       })

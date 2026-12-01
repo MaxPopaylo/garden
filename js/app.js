@@ -18,9 +18,9 @@ import {
   getSeasonArchiveLabel
 } from './config.js';
 import { EnvironmentEngine } from './weather.js';
-import { GardenStore } from './api.js?v=6';
+import { GardenStore } from './api.js?v=7';
 import { renderPressedFlowerSVG } from './botany.js';
-import { GardenRenderer } from './renderer.js?v=6';
+import { GardenRenderer } from './renderer.js?v=7';
 
 function esc(str) {
   return String(str ?? '')
@@ -879,6 +879,6 @@ if (!store.isDemoMode() && store.isConnected()) {
 
 if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=5').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=7').catch(() => {});
   });
 }
