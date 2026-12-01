@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="ghibli">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#101a38" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Наш Сад">
+  <title>Наш Живий Сад</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="apple-touch-icon" href="assets/icon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/styles.css?v=5">
+</head>
+<body>
+  <!-- Полотно живого аніме-світу -->
+  <canvas id="gardenCanvas" aria-label="Живий Сад на двох"></canvas>
+
+  <!-- Верхня панель погоди та режимів -->
+  <header class="top-bar">
+    <button class="glass-pill weather-pill" id="btnAtmosphere" type="button" title="Погода та пори року">
+      <span class="weather-dot" id="syncDot"></span>
+      <span id="weatherSummary">Львів · Ясно</span>
+    </button>
+
+    <div class="top-actions">
+      <button class="glass-pill icon-pill" id="btnSkyToggle" type="button" title="Поглянути на зорі важливих дат">
+        <span id="skyToggleIcon">✨</span>
+        <span class="pill-label" id="skyToggleText">Зорі</span>
+      </button>
+
+      <!-- Єдина кнопка перемикання візуального стилю (Ілюстративний / Біолюмінесцентний) -->
+      <button class="glass-pill icon-pill" id="btnThemeQuick" type="button" title="Змінити візуальний стиль (Аніме / Біолюмінесцентний)">
+        <span id="themeToggleIcon">🎨</span>
+      </button>
+
+      <!-- У режимах Me та Kitty: чиста іконка синхронізації з Google Таблицею -->
+      <button class="glass-pill icon-pill hidden" id="btnReloadSync" type="button" title="Синхронізувати дані з таблицею">
+        <svg class="reload-svg" id="reloadSvgIcon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 10a7 7 0 1 1-2.05-4.95L17 7"/>
+          <path d="M17 3v4h-4"/>
+        </svg>
+      </button>
+
+      <!-- ЛИШЕ в режимі Demo: кнопка налаштувань та тестів -->
+      <button class="glass-pill icon-pill hidden" id="btnSettings" type="button" title="Налаштування Demo та генерація посилань Me / Kitty">
+        <span>⚙️</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Тихі підказки у верхній частині -->
+  <div class="whisper-toast" id="whisperToast" role="status" aria-live="polite"></div>
+
+  <!-- Нижній док: рівно 2 кнопки — Гербарій та Посадити -->
+  <nav class="bottom-dock" aria-label="Дії у саду">
+    <button class="dock-btn secondary" id="btnHerbarium" type="button">
+      <span class="dock-icon">📖</span>
+      <span>Гербарій</span>
+    </button>
+
+    <button class="dock-btn primary" id="btnPlantOpen" type="button">
+      <span class="seed-spark">🌱</span>
+      <span>Посадити</span>
+    </button>
+  </nav>
+
+  <!-- ====================================================================== -->
+  <!-- МОДАЛКА 1: Справжня розгорнута «КНИГА-ГЕРБАРІЙ» із засушеними квітами  -->
+  <!-- ====================================================================== -->
+  <div class="modal-backdrop hidden" id="herbariumModal">
+    <div class="book-shell" role="dialog" aria-modal="true" aria-label="Книга-Гербарій">
+      <div class="book-ribbons" id="bookRibbons">
+        <button type="button" class="ribbon-tab active" data-booktab="flowers">🌸 Засушені квіти</button>
+        <button type="button" class="ribbon-tab" data-booktab="memories">🏮 Спогади Дерева</button>
+        <button type="button" class="ribbon-tab" data-booktab="stars">⭐ Зорі дат</button>
+      </div>
+
+      <button class="book-close-btn" data-close="herbariumModal" aria-label="Закрити книгу">✕</button>
+
+      <div class="book-cover">
+        <div class="book-spread" id="bookSpread">
+          <section class="book-page page-left" id="bookPageLeft"></section>
+          <div class="book-spine" aria-hidden="true"></div>
+          <section class="book-page page-right" id="bookPageRight"></section>
+        </div>
+
+        <footer class="book-pagination">
+          <button type="button" class="book-nav-btn" id="btnPrevSpread">← Попередній розворот</button>
+          <span class="book-page-indicator" id="bookSpreadIndicator">Сторінки 1–2</span>
+          <button type="button" class="book-nav-btn" id="btnNextSpread">Наступний розворот →</button>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- МОДАЛКА 2: Читання квітки / спогаду / зірки                            -->
+  <!-- ====================================================================== -->
+  <div class="modal-backdrop note-layer hidden" id="readModal">
+    <div class="modal-card letter-card" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close="readModal" aria-label="Закрити">✕</button>
+      <div id="readModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- МОДАЛКА 3: Посадити в сад (Квітка / Спогад / Вічна Зірка)              -->
+  <!-- ====================================================================== -->
+  <div class="modal-backdrop hidden" id="plantModal">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" id="plantAuthorBadge">У спільний сад</p>
+          <h2 class="serif-title">Додати тепло в наш світ</h2>
+        </div>
+        <button class="modal-close" data-close="plantModal" aria-label="Закрити">✕</button>
+      </div>
+
+      <!-- ЛИШЕ в режимі Demo: швидкий вибір, від кого тестуємо посадку -->
+      <div class="field-group hidden" id="demoPlantAuthorGroup">
+        <label class="field-label">Тест у Demo — від кого садимо?</label>
+        <div class="role-switcher" id="demoPlantAuthorSwitch">
+          <button type="button" class="role-btn" data-plantauthor="max" id="demoPlantMeBtn">🌿 Від мене (Me)</button>
+          <button type="button" class="role-btn" data-plantauthor="her" id="demoPlantKittyBtn">💛 Від неї (Kitty)</button>
+        </div>
+      </div>
+
+      <div class="kind-tabs" id="plantKindTabs">
+        <button type="button" class="kind-tab active" data-kind="flower">🤍 Квітка</button>
+        <button type="button" class="kind-tab" data-kind="memory">🏮 Спогад</button>
+        <button type="button" class="kind-tab" data-kind="star">⭐ Зірка дати</button>
+      </div>
+
+      <form id="plantForm" class="plant-form">
+        <p class="kind-description" id="plantKindHint">
+          Квітка з твоїми теплими словами розквітне на галявині одразу. Роздути її пелюстки пальчиком за вітром зможе лише отримувач!
+        </p>
+
+        <div class="field-group" id="groupFlowerSpecies">
+          <label class="field-label">Обери лілію або квітку за настроєм</label>
+          <div class="choice-grid" id="flowerSpeciesGrid"></div>
+        </div>
+
+        <div class="field-group hidden" id="groupMemorySubtype">
+          <label class="field-label">Де оселиться цей спогад? (що більше спогадів — то більше наше Дерево)</label>
+          <div class="choice-grid memory-grid" id="memorySubtypeGrid"></div>
+        </div>
+
+        <div class="field-group" id="groupTitle">
+          <label class="field-label" for="inputTitle" id="labelTitle">Короткий підпис (необов’язково)</label>
+          <input type="text" id="inputTitle" class="text-input" maxlength="90" placeholder="Наприклад: Вечірні обійми">
+        </div>
+
+        <div class="field-group hidden" id="groupEventDate">
+          <label class="field-label" for="inputEventDate" id="labelEventDate">Дата моменту</label>
+          <input type="date" id="inputEventDate" class="text-input">
+        </div>
+
+        <div class="field-group" id="groupMessage">
+          <label class="field-label" for="inputMessage" id="labelMessage">Твої теплі слова</label>
+          <textarea id="inputMessage" class="text-input textarea-input" rows="4" required placeholder="Напиши те, що викличе усмішку..."></textarea>
+        </div>
+
+        <div class="field-group hidden" id="groupImageUrl">
+          <label class="field-label" for="inputImageUrl">Посилання на фото (необов’язково)</label>
+          <input type="url" id="inputImageUrl" class="text-input" placeholder="https://...">
+        </div>
+
+        <button type="submit" class="primary-submit" id="btnPlantSubmit">
+          Посадити квітку в сад 🤍
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- МОДАЛКА 4: Погода та Пори року (доступна всім; БЕЗ перемикача стилів!) -->
+  <!-- ====================================================================== -->
+  <div class="modal-backdrop hidden" id="atmosphereModal">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Живе небо та природа</p>
+          <h2 class="serif-title">Погода і пори року</h2>
+        </div>
+        <button class="modal-close" data-close="atmosphereModal" aria-label="Закрити">✕</button>
+      </div>
+
+      <div class="atmo-live-box" id="atmoLiveDetails"></div>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label class="field-label">Погуляти різними порами року та погодою</label>
+          <button type="button" class="text-link" id="btnResetLiveWeather">Жива погода</button>
+        </div>
+
+        <div class="preview-pills-group">
+          <span class="mini-caption">Пора року:</span>
+          <div class="timer-chips" id="previewSeasonChips">
+            <button type="button" class="chip active" data-season="">За календарем</button>
+            <button type="button" class="chip" data-season="winter">❄️ Зима</button>
+            <button type="button" class="chip" data-season="spring">🌱 Весна</button>
+            <button type="button" class="chip" data-season="summer">☀️ Літо</button>
+            <button type="button" class="chip" data-season="autumn">🍂 Осінь</button>
+          </div>
+
+          <span class="mini-caption">Час доби:</span>
+          <div class="timer-chips" id="previewTimeChips">
+            <button type="button" class="chip active" data-tod="">Реальний час</button>
+            <button type="button" class="chip" data-tod="dawn">Світанок</button>
+            <button type="button" class="chip" data-tod="day">День</button>
+            <button type="button" class="chip" data-tod="sunset">Захід</button>
+            <button type="button" class="chip" data-tod="night">Ніч</button>
+          </div>
+
+          <span class="mini-caption">Погода:</span>
+          <div class="timer-chips" id="previewCondChips">
+            <button type="button" class="chip active" data-cond="">Жива з неба</button>
+            <button type="button" class="chip" data-cond="clear">☀️ Ясно</button>
+            <button type="button" class="chip" data-cond="cloudy">☁️ Похмуро</button>
+            <button type="button" class="chip" data-cond="fog">🌫️ Туман</button>
+            <button type="button" class="chip" data-cond="rain">🌧️ Дощ</button>
+            <button type="button" class="chip" data-cond="snow">🌨️ Сніг</button>
+          </div>
+
+          <!-- ЛИШЕ в Demo: тест усіх стадій величини Дерева -->
+          <div id="demoTreeStageBlock" class="hidden" style="margin-top:4px;">
+            <span class="mini-caption">Тест величини Дерева (у Demo):</span>
+            <div class="timer-chips" id="previewTreeChips" style="margin-top:5px;">
+              <button type="button" class="chip active" data-treestage="">Авто (від спогадів)</button>
+              <button type="button" class="chip" data-treestage="sapling">🌱 Молодий пагін</button>
+              <button type="button" class="chip" data-treestage="medium">🌿 Середнє</button>
+              <button type="button" class="chip" data-treestage="grand">🌳 Величне</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- МОДАЛКА 5: Налаштування (доступна ТІЛЬКИ в режимі ?mode=Demo!)         -->
+  <!-- ====================================================================== -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" id="connectionBadge">Режим Demo (пісочниця)</p>
+          <h2 class="serif-title">Налаштування та посилання</h2>
+        </div>
+        <button class="modal-close" data-close="settingsModal" aria-label="Закрити">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <div class="field-group">
+          <label class="field-label">За кого зараз тестуєш у Demo? (щоб перевірити роздування пелюсток за обох)</label>
+          <div class="role-switcher" id="roleSwitcher">
+            <button type="button" class="role-btn" data-role="her" id="roleBtnHer">💛 За неї (Kitty)</button>
+            <button type="button" class="role-btn" data-role="max" id="roleBtnMax">🌿 За мене (Me)</button>
+          </div>
+        </div>
+
+        <div class="field-group two-cols">
+          <div>
+            <label class="field-label" for="cfgNameHer">Її підпис у саду</label>
+            <input type="text" id="cfgNameHer" class="text-input" placeholder="Киця">
+          </div>
+          <div>
+            <label class="field-label" for="cfgNameMax">Твій підпис у саду</label>
+            <input type="text" id="cfgNameMax" class="text-input" placeholder="Макс">
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cfgApiUrl">URL розгорнутого Google Apps Script</label>
+          <input type="url" id="cfgApiUrl" class="text-input" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cfgGardenKey">Спільний секретний ключ таблиці (gardenKey)</label>
+          <input type="password" id="cfgGardenKey" class="text-input" placeholder="Придумай секретне слово">
+        </div>
+
+        <div class="settings-actions">
+          <button type="button" class="primary-submit" id="btnSaveConnection">Зберегти параметри</button>
+        </div>
+
+        <div class="gift-links-box" id="giftLinksBox">
+          <p class="field-label">3 персональні посилання (`?mode=Kitty`, `?mode=Me`, `?mode=Demo`):</p>
+          <div class="link-copy-grid">
+            <button type="button" class="copy-btn" id="btnCopyKittyLink">💌 Посилання Kitty (їй)</button>
+            <button type="button" class="copy-btn" id="btnCopyMeLink">🔑 Посилання Me (тобі)</button>
+            <button type="button" class="copy-btn" id="btnCopyDemoLink">🧪 Посилання Demo (тести)</button>
+          </div>
+          <p class="mini-caption">
+            У режимах <strong>Me</strong> та <strong>Kitty</strong> налаштування приховані — зверху залишається чиста іконка синхронізації з Google Таблицею.
+          </p>
+        </div>
+
+        <div class="demo-tools">
+          <button type="button" class="text-link" id="btnResetDemo">Скинути демо-квіти у початковий стан</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=6"></script>
+</body>
+</html>

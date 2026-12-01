@@ -1,0 +1,1123 @@
+/* ==========================================================================
+   Стилі «Живого Саду на двох» + Справжня розгорнута Книга-Гербарій
+   ========================================================================== */
+
+:root {
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --glass-bg: rgba(252, 248, 240, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --card-bg: rgba(253, 250, 243, 0.97);
+  --card-surface: rgba(238, 231, 217, 0.58);
+  --text-main: #243028;
+  --text-muted: #5f6c61;
+  --accent: #3d7a5a;
+  --accent-strong: #2d6045;
+  --accent-warm: #d97b48;
+  --accent-soft: rgba(61, 122, 90, 0.13);
+  --pill-bg: rgba(22, 32, 42, 0.48);
+  --pill-text: #fcfaf5;
+  --pill-border: rgba(255, 255, 255, 0.24);
+  --shadow-lg: 0 22px 54px rgba(15, 23, 30, 0.30);
+}
+
+html[data-theme="biolum"] {
+  --glass-bg: rgba(11, 22, 40, 0.86);
+  --glass-border: rgba(114, 239, 221, 0.28);
+  --card-bg: rgba(10, 20, 37, 0.96);
+  --card-surface: rgba(22, 41, 68, 0.65);
+  --text-main: #edf8fa;
+  --text-muted: #98b8c9;
+  --accent: #56cfe1;
+  --accent-strong: #48bfe3;
+  --accent-warm: #ff7aa2;
+  --accent-soft: rgba(86, 207, 225, 0.16);
+  --pill-bg: rgba(8, 17, 34, 0.68);
+  --pill-text: #eaf9ff;
+  --pill-border: rgba(114, 239, 221, 0.3);
+  --shadow-lg: 0 24px 60px rgba(2, 6, 18, 0.72);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1326;
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  user-select: none;
+  touch-action: none;
+}
+
+#gardenCanvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+}
+
+/* Верхня панель */
+.top-bar {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.glass-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--pill-border);
+  background: var(--pill-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--pill-text);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease;
+}
+
+.glass-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.glass-pill:active {
+  transform: scale(0.96);
+}
+
+.icon-pill {
+  padding: 8px 11px;
+}
+
+.weather-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #95f2b4;
+  box-shadow: 0 0 8px #95f2b4;
+  flex-shrink: 0;
+}
+
+.weather-dot.demo {
+  background: #ffd166;
+  box-shadow: 0 0 8px #ffd166;
+}
+
+.weather-dot.syncing {
+  background: #72efdd;
+  animation: pulseDot 1s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(0.85); opacity: 0.5; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+
+.whisper-toast {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 25;
+  padding: 9px 17px;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--pill-text);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  max-width: 90vw;
+  text-align: center;
+}
+
+.whisper-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Нижній док */
+.bottom-dock {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 34px rgba(5, 10, 20, 0.36);
+}
+
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.25s ease;
+  white-space: nowrap;
+}
+
+.dock-btn:active {
+  transform: scale(0.95);
+}
+
+.dock-btn.secondary {
+  padding: 10px 15px;
+  background: transparent;
+  color: var(--pill-text);
+}
+
+.dock-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dock-btn.primary {
+  padding: 11px 20px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(45, 96, 69, 0.42);
+}
+
+html[data-theme="biolum"] .dock-btn.primary {
+  color: #041421;
+  background: linear-gradient(135deg, #72efdd, #48bfe3);
+  box-shadow: 0 6px 20px rgba(86, 207, 225, 0.38);
+}
+
+/* Модальні вікна */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(8, 13, 24, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 1;
+  transition: opacity 0.24s ease;
+  touch-action: pan-y;
+}
+
+/* Шар читання записки відкривається навіть поверх Книги-Гербарію! */
+.modal-backdrop.note-layer {
+  z-index: 45;
+  background: rgba(8, 13, 24, 0.48);
+}
+
+.modal-backdrop.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  max-height: min(88vh, 740px);
+  overflow-y: auto;
+  background: var(--card-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 26px;
+  padding: 24px 22px;
+  box-shadow: var(--shadow-lg);
+  color: var(--text-main);
+  user-select: text;
+  transform: translateY(0) scale(1);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-backdrop.hidden .modal-card {
+  transform: translateY(14px) scale(0.97);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--card-surface);
+  color: var(--text-muted);
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.letter-card .modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.eyebrow {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+
+.serif-title {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* ==========================================================================
+   СПРАВЖНЯ РОЗГОРНУТА КНИГА-ГЕРБАРІЙ (Open Botanical Hardcover Album)
+   ========================================================================== */
+.book-shell {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  user-select: text;
+}
+
+.book-ribbons {
+  display: flex;
+  gap: 8px;
+  padding-left: 22px;
+  margin-bottom: -2px;
+  position: relative;
+  z-index: 2;
+}
+
+.ribbon-tab {
+  padding: 8px 16px 10px;
+  border: 1px solid rgba(110, 82, 54, 0.35);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  background: #7c5c43;
+  color: #f7efe2;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.2s ease;
+}
+
+.ribbon-tab.active {
+  background: #a44a3f;
+  color: #fffdf8;
+  transform: translateY(-2px);
+}
+
+.book-close-btn {
+  position: absolute;
+  top: -4px;
+  right: 10px;
+  z-index: 5;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(34, 26, 20, 0.78);
+  color: #fff8ee;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* Тканинна / шкіряна палітурка книги */
+.book-cover {
+  background: linear-gradient(145deg, #4b382a, #33251b);
+  padding: 13px 14px 10px;
+  border-radius: 18px;
+  border: 1px solid rgba(225, 198, 160, 0.32);
+  box-shadow:
+    0 28px 68px rgba(4, 8, 16, 0.65),
+    inset 0 1px 0 rgba(255, 240, 215, 0.18);
+}
+
+/* Розворот із двома паперовими сторінками та корінцем посередині */
+.book-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 22px 1fr;
+  min-height: min(68vh, 520px);
+  max-height: min(74vh, 580px);
+  background: #f9f3e6;
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow:
+    inset 4px 0 0 #ebe0ca,
+    inset -4px 0 0 #ebe0ca,
+    0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+.book-page {
+  padding: 20px 22px 18px;
+  color: #3a2e25;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background-image:
+    radial-gradient(rgba(180, 152, 112, 0.08) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+.page-left {
+  background-color: #faf4e8;
+  box-shadow: inset -18px 0 26px -14px rgba(88, 64, 38, 0.22);
+}
+
+.page-right {
+  background-color: #f8f1e3;
+  box-shadow: inset 18px 0 26px -14px rgba(88, 64, 38, 0.22);
+}
+
+.book-spine {
+  background: linear-gradient(
+    90deg,
+    #dfd2ba 0%,
+    #b8a384 42%,
+    #8c7558 50%,
+    #b8a384 58%,
+    #dfd2ba 100%
+  );
+  position: relative;
+}
+
+.book-spine::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 1px dashed rgba(65, 48, 30, 0.38);
+}
+
+.page-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(138, 114, 84, 0.25);
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+.page-chapter {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 19px;
+  font-weight: 600;
+  color: #544132;
+}
+
+.page-num {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: #8c7660;
+}
+
+/* Сітка засушених квітів на сторінці книги (по 2 екземпляри на сторінку = 4 на розворот) */
+.specimen-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  flex: 1;
+  align-content: start;
+}
+
+.specimen-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 8px 10px;
+  border-radius: 10px;
+  border: 1px dashed rgba(145, 120, 88, 0.34);
+  background: rgba(255, 252, 245, 0.62);
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.specimen-card:hover {
+  transform: translateY(-3px) rotate(-0.6deg);
+  background: rgba(255, 253, 248, 0.95);
+  box-shadow: 0 8px 18px rgba(92, 68, 42, 0.14);
+}
+
+.pressed-svg {
+  width: 96px;
+  height: 112px;
+  filter: drop-shadow(1px 3px 3px rgba(72, 52, 32, 0.18));
+}
+
+.specimen-status-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(226, 212, 188, 0.72);
+  color: #5e4936;
+}
+
+.specimen-title {
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #36281e;
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.specimen-meta {
+  font-size: 11px;
+  color: #7c6752;
+  margin-top: 3px;
+}
+
+/* Записи спогадів та зірок на сторінках книги */
+.book-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tree-growth-banner {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(92, 138, 96, 0.13);
+  border: 1px solid rgba(92, 138, 96, 0.28);
+  color: #2f5235;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+
+.book-memory-card {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: rgba(255, 252, 245, 0.74);
+  border: 1px solid rgba(155, 130, 98, 0.25);
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.book-memory-card:hover {
+  transform: translateX(3px);
+  background: #fffdf8;
+}
+
+.book-memory-card h4 {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: #36281e;
+  margin-bottom: 3px;
+}
+
+.book-memory-card p {
+  font-size: 12.5px;
+  color: #5e4c3c;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.book-memory-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #8a745d;
+  margin-top: 5px;
+}
+
+.book-empty-page {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 18px;
+  color: #99846d;
+  padding: 24px;
+}
+
+.book-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 8px 2px;
+  color: #e8dcc8;
+}
+
+.book-nav-btn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 216, 185, 0.28);
+  background: rgba(255, 245, 228, 0.1);
+  color: #f7efe2;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.book-nav-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.book-page-indicator {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+}
+
+/* Картка читання послання */
+.letter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.letter-title {
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+
+.letter-message {
+  font-size: 15.5px;
+  line-height: 1.68;
+  white-space: pre-wrap;
+  margin-bottom: 18px;
+}
+
+.letter-photo {
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--glass-border);
+}
+
+.letter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-surface);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.own-flower-note {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--card-surface);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.action-btn {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.15s ease;
+}
+
+.action-btn:hover {
+  filter: brightness(1.05);
+}
+
+.action-btn:active {
+  transform: scale(0.98);
+}
+
+/* Форма посадки */
+.kind-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px;
+  border-radius: 15px;
+  background: var(--card-surface);
+  margin-bottom: 12px;
+}
+
+.kind-tab {
+  padding: 9px 6px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.kind-tab.active {
+  background: var(--card-bg);
+  color: var(--text-main);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.kind-description {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.field-group {
+  margin-bottom: 14px;
+}
+
+.field-group.hidden,
+.hidden {
+  display: none !important;
+}
+
+.field-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 7px;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 7px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.memory-grid {
+  grid-template-columns: repeat(3, 1fr);
+  max-height: none;
+}
+
+.choice-item.compact-choice {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 10px 8px;
+  gap: 5px;
+}
+
+.choice-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.choice-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  border: 1.5px solid transparent;
+  background: var(--card-surface);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.choice-item.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.choice-emoji {
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.choice-meta strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.choice-meta span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.text-input {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(130, 145, 135, 0.28);
+  background: var(--card-surface);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.text-input:focus {
+  border-color: var(--accent);
+}
+
+.textarea-input {
+  resize: vertical;
+  min-height: 92px;
+  line-height: 1.5;
+}
+
+.timer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--card-surface);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.primary-submit {
+  width: 100%;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 15px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s ease, filter 0.2s ease;
+}
+
+html[data-theme="biolum"] .primary-submit {
+  color: #041522;
+  background: linear-gradient(135deg, #72efdd, #48bfe3);
+}
+
+.primary-submit:active {
+  transform: scale(0.98);
+}
+
+/* Атмосфера та Налаштування */
+.atmo-live-box {
+  padding: 12px 14px;
+  border-radius: 15px;
+  background: var(--card-surface);
+  font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+
+.theme-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.theme-card {
+  padding: 12px;
+  border-radius: 15px;
+  border: 1.5px solid transparent;
+  background: var(--card-surface);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+
+.theme-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.theme-card strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.theme-card span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.preview-pills-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mini-caption {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.two-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.role-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.role-btn {
+  padding: 10px;
+  border-radius: 13px;
+  border: 1.5px solid transparent;
+  background: var(--card-surface);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.role-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.settings-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.ghost-btn {
+  padding: 12px 14px;
+  border-radius: 15px;
+  border: 1px solid rgba(130, 145, 135, 0.3);
+  background: transparent;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gift-links-box {
+  padding: 13px;
+  border-radius: 16px;
+  background: var(--card-surface);
+  margin-bottom: 12px;
+}
+
+.reload-svg.spinning {
+  animation: spinReload 0.8s linear infinite;
+}
+
+@keyframes spinReload {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.link-copy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.copy-btn {
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 6px;
+}
+
+.text-link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.danger-link {
+  color: #e05a6d;
+}
+
+/* Адаптація Книги-Гербарію та панелей під мобільні екрани */
+@media (max-width: 720px) {
+  .book-spread {
+    grid-template-columns: 1fr;
+    max-height: 70vh;
+  }
+  .book-spine {
+    height: 8px;
+    background: linear-gradient(180deg, #dfd2ba, #a69072, #dfd2ba);
+  }
+  .book-spine::after {
+    display: none;
+  }
+  .book-ribbons {
+    padding-left: 8px;
+    gap: 4px;
+  }
+  .ribbon-tab {
+    padding: 7px 10px 9px;
+    font-size: 11.5px;
+  }
+  .pressed-svg {
+    width: 82px;
+    height: 96px;
+  }
+}
+
+@media (max-width: 520px) {
+  .pill-label {
+    display: none;
+  }
+  .theme-cards,
+  .link-copy-grid {
+    grid-template-columns: 1fr;
+  }
+  .modal-card {
+    padding: 20px 17px;
+    border-radius: 22px;
+  }
+}
